@@ -49,15 +49,17 @@ client <- metaRboscape::ApiClient$new(
 
 First, we can obtain a list of all projects available on the server. This is done by calling the `getProjects` method of the `metaRboscape::ProjectsApi` class, which is part of the _metaRboscape_ package.
 
-```{r getProjects, echo=FALSE}
+```{r listProjects, echo=FALSE}
 # Create an instance of the ProjectsApi class
 projects_api <- metaRboscape::ProjectsApi$new(client)
-result <- projects_api$ListAllProjects()
+experiment_api <- metaRboscape::ExperimentsApi$new(client)
 
-# Print the project names
+result <- projects_api$ListAllProjects()
 projects <- sapply(result, function(x) x$name)
 names(projects) <- sapply(result, function(x) x$id)
-projects
+
+projects  
+
 ```
 
 # Get Sample list
@@ -66,10 +68,14 @@ To obtain a list of all samples in a project, we can use the `getSamples` method
 
 ```{r getExperiments, echo=FALSE}
 
-result <- projects_api$RetrieveProjectInfo(names(projects)[1])
+## A Test Project
+projectId <- "87d912bb-4153-4443-bf2a-1036548a0961"
 
-experiments <- result$experiments
-samples <- experiments$samples ## In the coffee demo unfortunately NULL
+projectInfo <- projects_api$RetrieveProjectInfo(projectId)
+
+project <- projects_api$RetrieveProject(projectId, data_file = "/tmp/project.json")
+project
+
 
 ```
 
@@ -78,20 +84,65 @@ samples <- experiments$samples ## In the coffee demo unfortunately NULL
 result <- projects_api$RetrieveProject(names(projects)[1])
 
 experiments <- result$experiments
-featureTables <- experiments$featureTables[1] ## In the coffee demo unfortunately NULL
 
 ```
 
-```{r getples, echo=FALSE}
-# Create an instance of the SamplesApi class
-samples_api <- metaRboscape::SamplesApi$new(client)
+# Create the mzTab-M object
 
-# Get the project ID from the first project
-project_id <- names(projects)[1]
+Next, we need to create an `mzTab-M` object from the MetaboScape information, using the _rmzTab-m_ package.
 
-# Get the samples for the project
-result <- samples_api$
+```{r createMzTabM, echo=FALSE}
+# install_github("sneumann/rmzTab-m", ref = "master")
 
+library(rmzTabM)
+
+
+mtd <- Metadata$new(
+  prefix = "MTD",
+  `mzTab-version` = "2.0.0-M",
+  `mzTab-ID` = experiment$experimentId,
+  software = "MetaboScape",
+  quantification_method=="label-free",
+#  study_variable,
+#  ms_run,
+#  assay,
+#  cv,
+  database = "inhouse ?",
+#  `small_molecule-quantification_unit`,
+#  `small_molecule_feature-quantification_unit`,
+#  id_confidence_measure,
+  title = projectInfo$name,
+  description = projectInfo$description,
+  sample_processing = "MetaboScape algorithms",
+#  instrument = NULL,
+#  publication = NULL,
+  contact = projectInfo$owner
+#,
+#  uri = NULL,
+#  external_study_uri = NULL,
+#  sample = NULL,
+#  custom = NULL,
+#  derivatization_agent = NULL,
+#  `small_molecule-identification_reliability` = NULL,
+#  `colunit-small_molecule` = NULL,
+#  `colunit-small_molecule_feature` = NULL,
+#  `colunit-small_molecule_evidence` = NULL
+)
+
+
+## Now create the mzTab Object:
+mzTab <- MzTab$new(
+  metadata = mtd
+)
+
+
+```
+
+And write to the two supported formats:
+
+```{r writeMzTab, echo=FALSE}
+# writeMzTab(mzTab, "mzTabWrite2.mztab")
+# writeMzTabJSON(mzTab, "mzTabWrite3.mztab.json")
 ```
 
 # References {.unnumbered}
