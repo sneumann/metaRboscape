@@ -1,5 +1,11 @@
 # ref: https://github.com/github/gitignore/blob/master/R.gitignore
 
+# Editor Backup files
+*~
+
+# local config files
+vignettes/config.yml
+
 # History files
 .Rhistory
 .Rapp.history
